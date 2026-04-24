@@ -1,0 +1,52 @@
+{
+  "RELIANCE": {
+    "name": "Reliance Industries Ltd",
+    "sector": "Energy",
+    "base": 2800
+  },
+  "TCS": {
+    "name": "Tata Consultancy Services",
+    "sector": "IT",
+    "base": 3900
+  },
+  "INFY": {
+    "name": "Infosys Ltd",
+    "sector": "IT",
+    "base": 1750
+  },
+  "HDFCBANK": {
+    "name": "HDFC Bank Ltd",
+    "sector": "Banking",
+    "base": 1680
+  },
+  "ICICIBANK": {
+    "name": "ICICI Bank Ltd",
+    "sector": "Banking",
+    "base": 1200
+  },
+  "WIPRO": {
+    "name": "Wipro Ltd",
+    "sector": "IT",
+    "base": 560
+  },
+  "SBIN": {
+    "name": "State Bank of India",
+    "sector": "Banking",
+    "base": 820
+  },
+  "TATAMOTORS": {
+    "name": "Tata Motors Ltd",
+    "sector": "Auto",
+    "base": 980
+  },
+  "MARUTI": {
+    "name": "Maruti Suzuki India Ltd",
+    "sector": "Auto",
+    "base": 12400
+  },
+  "SUNPHARMA": {
+    "name": "Sun Pharmaceutical Ind.",
+    "sector": "Pharma",
+    "base": 1650
+  }
+}

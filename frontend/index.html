@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeoTrade · NSE Financial Intelligence Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESIGN SYSTEM — Brutalist Terminal Finance
+═══════════════════════════════════════════════════════════════════════════ */
+:root {
+  --bg:        #050a0f;
+  --surface:   #0c1520;
+  --panel:     #111d2b;
+  --border:    #1e3347;
+  --accent:    #00e5ff;
+  --accent2:   #7fff6e;
+  --accent3:   #ff6b35;
+  --accent4:   #c77dff;
+  --text:      #e2eaf4;
+  --muted:     #5a7a96;
+  --gain:      #22c55e;
+  --loss:      #ef4444;
+  --gold:      #f59e0b;
+  --font-mono: 'Space Mono', monospace;
+  --font-sans: 'Syne', sans-serif;
+  --rad:       4px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Scrollbars ─────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ── Ticker tape ────────────────────────────────────────────────────────── */
+.ticker-wrap {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  height: 32px;
+  display: flex;
+  align-items: center;
+}
+.ticker {
+  display: flex;
+  gap: 48px;
+  animation: scroll-ticker 40s linear infinite;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+@keyframes scroll-ticker {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-item { display: flex; gap: 8px; align-items: center; }
+.ticker-sym  { color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+.ticker-val  { color: var(--text); }
+.ticker-chg.pos { color: var(--gain); }
+.ticker-chg.neg { color: var(--loss); }
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  position: sticky; top: 0; z-index: 100;
+}
+.logo {
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+.logo span { color: var(--accent); }
+.logo sub  { font-size: 10px; color: var(--muted); font-weight: 400; letter-spacing: 2px; vertical-align: middle; margin-left: 6px; }
+.header-meta { display: flex; gap: 24px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); align-items: center; }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(0,229,255,0.08); border: 1px solid rgba(0,229,255,0.2);
+  padding: 4px 12px; border-radius: 20px; color: var(--accent); font-size: 11px;
+}
+.live-dot { width: 6px; height: 6px; background: var(--accent2); border-radius: 50%; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+
+/* ── Layout ─────────────────────────────────────────────────────────────── */
+.app-body {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  flex: 1;
+  overflow: hidden;
+  height: calc(100vh - 98px);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-search {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; background: var(--surface); z-index: 10;
+}
+.sidebar-search input {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--rad);
+  padding: 8px 12px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  outline: none;
+  transition: border-color .2s;
+}
+.sidebar-search input:focus { border-color: var(--accent); }
+
+.sector-filter {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.sector-btn {
+  font-size: 10px; font-family: var(--font-mono);
+  padding: 3px 8px; border-radius: 2px;
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; transition: all .15s;
+}
+.sector-btn.active, .sector-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.stock-list { flex: 1; }
+.stock-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(30,51,71,0.5);
+  cursor: pointer;
+  transition: background .15s;
+  position: relative;
+}
+.stock-item::before {
+  content: '';
+  position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: transparent; transition: background .15s;
+}
+.stock-item:hover { background: var(--panel); }
+.stock-item:hover::before { background: var(--accent); }
+.stock-item.selected { background: rgba(0,229,255,0.05); }
+.stock-item.selected::before { background: var(--accent); }
+
+.stock-sym  { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--text); letter-spacing: 1px; }
+.stock-name { font-size: 10px; color: var(--muted); margin-top: 2px; }
+.stock-price { text-align: right; }
+.stock-close { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+.stock-chg   { font-family: var(--font-mono); font-size: 10px; margin-top: 2px; }
+.pos { color: var(--gain); }
+.neg { color: var(--loss); }
+
+/* ── Main panel ─────────────────────────────────────────────────────────── */
+.main {
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────────── */
+.empty-state {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px; color: var(--muted); text-align: center; padding: 40px;
+}
+.empty-icon { font-size: 64px; opacity: .3; }
+.empty-state h2 { font-size: 20px; font-weight: 800; color: var(--text); opacity: .3; }
+.empty-state p  { font-size: 13px; line-height: 1.6; max-width: 320px; }
+
+/* ── Stock header ───────────────────────────────────────────────────────── */
+.stock-header {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 16px;
+  padding: 24px 28px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.sh-left {}
+.sh-sym  { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: 2px; }
+.sh-name { font-family: var(--font-sans); font-size: 24px; font-weight: 800; margin-top: 2px; }
+.sh-sector { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: var(--font-mono); }
+.sh-right { display: flex; flex-direction: column; align-items: flex-end; }
+.sh-price { font-family: var(--font-mono); font-size: 34px; font-weight: 700; line-height: 1; }
+.sh-change { font-family: var(--font-mono); font-size: 14px; margin-top: 4px; }
+
+/* ── Day range chart controls ────────────────────────────────────────────── */
+.chart-controls {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+.range-btns { display: flex; gap: 6px; }
+.range-btn {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  padding: 5px 12px; border-radius: var(--rad);
+  background: var(--panel); border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; transition: all .15s; letter-spacing: 1px;
+}
+.range-btn.active, .range-btn:hover {
+  background: rgba(0,229,255,0.1); border-color: var(--accent); color: var(--accent);
+}
+.tab-btns { display: flex; gap: 6px; }
+.tab-btn {
+  font-family: var(--font-mono); font-size: 11px;
+  padding: 5px 14px; border-radius: var(--rad);
+  background: transparent; border: 1px solid var(--border);
+  color: var(--muted); cursor: pointer; transition: all .15s;
+}
+.tab-btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 700; }
+
+/* ── KPI cards ──────────────────────────────────────────────────────────── */
+.kpi-row {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 1px; background: var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.kpi-card {
+  background: var(--surface); padding: 16px 20px;
+}
+.kpi-label { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+.kpi-value { font-family: var(--font-mono); font-size: 18px; font-weight: 700; margin-top: 4px; }
+.kpi-sub   { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+/* ── Chart area ─────────────────────────────────────────────────────────── */
+.chart-area {
+  padding: 24px 28px;
+}
+.chart-title { font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; font-family: var(--font-mono); }
+.chart-box { position: relative; height: 280px; }
+
+/* ── Metrics grid ───────────────────────────────────────────────────────── */
+.metrics-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; padding: 0 28px 24px;
+}
+.metric-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 16px 20px;
+}
+.mc-title { font-family: var(--font-mono); font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 10px; }
+.mc-chart  { height: 100px; position: relative; }
+
+/* ── Compare panel ──────────────────────────────────────────────────────── */
+.compare-panel {
+  padding: 24px 28px;
+  border-top: 1px solid var(--border);
+}
+.compare-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.compare-header h3 { font-size: 14px; font-weight: 700; font-family: var(--font-mono); color: var(--accent4); letter-spacing: 1px; }
+.compare-select {
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 6px 12px; color: var(--text); font-family: var(--font-mono); font-size: 12px;
+  outline: none; cursor: pointer;
+}
+.compare-select:focus { border-color: var(--accent4); }
+.compare-btn {
+  background: rgba(199,125,255,0.1); border: 1px solid var(--accent4);
+  color: var(--accent4); font-family: var(--font-mono); font-size: 12px;
+  padding: 6px 16px; border-radius: var(--rad); cursor: pointer;
+  transition: all .15s; font-weight: 700;
+}
+.compare-btn:hover { background: var(--accent4); color: var(--bg); }
+.compare-stats {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px;
+}
+.cs-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 14px 16px;
+}
+.cs-sym  { font-family: var(--font-mono); font-size: 11px; font-weight: 700; margin-bottom: 8px; }
+.cs-row  { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; padding: 3px 0; color: var(--muted); }
+.cs-row span:last-child { color: var(--text); }
+.corr-badge {
+  display: inline-block; margin-top: 14px;
+  background: rgba(199,125,255,0.1); border: 1px solid var(--accent4);
+  color: var(--accent4); font-family: var(--font-mono); font-size: 11px;
+  padding: 6px 14px; border-radius: 20px;
+}
+.compare-chart-box { height: 240px; position: relative; margin-top: 16px; }
+
+/* ── Top movers ─────────────────────────────────────────────────────────── */
+.movers-panel {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 16px; padding: 0 28px 24px;
+}
+.movers-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--rad); padding: 16px; }
+.movers-title { font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
+.movers-title.gain { color: var(--gain); }
+.movers-title.loss { color: var(--loss); }
+.mover-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(30,51,71,0.5); }
+.mover-row:last-child { border: none; }
+.mr-sym  { font-family: var(--font-mono); font-size: 12px; font-weight: 700; }
+.mr-name { font-size: 10px; color: var(--muted); }
+.mr-chg  { font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+
+/* ── Sentiment meter ────────────────────────────────────────────────────── */
+.sentiment-bar-wrap { margin-top: 6px; }
+.sent-label { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+.sent-bar-bg { height: 8px; background: var(--panel); border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+.sent-bar { height: 100%; border-radius: 4px; transition: width 1s ease; }
+
+/* ── Loading overlay ─────────────────────────────────────────────────────── */
+.loading { display: flex; align-items: center; justify-content: center; height: 200px; }
+.spinner { width: 32px; height: 32px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Fade in ─────────────────────────────────────────────────────────────── */
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+.fadein { animation: fadeIn .3s ease both; }
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .app-body { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: 1fr; }
+  .compare-stats { grid-template-columns: 1fr; }
+  .movers-panel { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ TICKER TAPE ══════════════════════════════════════════════════════════ -->
+<div class="ticker-wrap">
+  <div class="ticker" id="ticker"><!-- JS populated --></div>
+</div>
+
+<!-- ══ HEADER ═══════════════════════════════════════════════════════════════ -->
+<header>
+  <div class="logo">NEO<span>TRADE</span><sub>NSE INTELLIGENCE</sub></div>
+  <div class="header-meta">
+    <span id="clock" style="font-family:var(--font-mono);font-size:12px;"></span>
+    <div class="live-badge"><div class="live-dot"></div>LIVE DATA</div>
+  </div>
+</header>
+
+<!-- ══ APP BODY ═════════════════════════════════════════════════════════════ -->
+<div class="app-body">
+
+  <!-- ─ SIDEBAR ─────────────────────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-search">
+      <input type="text" id="searchInput" placeholder="Search symbol or company…"/>
+    </div>
+    <div class="sector-filter" id="sectorFilter"></div>
+    <div class="stock-list" id="stockList">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </aside>
+
+  <!-- ─ MAIN ────────────────────────────────────────────────────────────── -->
+  <main class="main" id="mainPanel">
+    <div class="empty-state">
+      <div class="empty-icon">📊</div>
+      <h2>SELECT A COMPANY</h2>
+      <p>Choose any stock from the sidebar to view detailed price charts, analytics, and custom metrics.</p>
+    </div>
+  </main>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════════════════════════════ -->
+<script>
+// ── API base (update if backend is hosted elsewhere) ─────────────────────────
+const API = 'http://localhost:8000';
+
+// ── State ────────────────────────────────────────────────────────────────────
+let companies   = [];
+let activeSym   = null;
+let activeDays  = 30;
+let activeChart = null;
+let activeTab   = 'price';
+let activeSector = 'ALL';
+
+// ── Clock ────────────────────────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12: false}) +
+    '  IST';
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const fmt   = (v, dec=2) => typeof v === 'number' ? v.toLocaleString('en-IN', {minimumFractionDigits:dec,maximumFractionDigits:dec}) : v;
+const fmtPct = v => (v >= 0 ? '+' : '') + fmt(v) + '%';
+const clsChg = v => v >= 0 ? 'pos' : 'neg';
+
+async function apiFetch(path) {
+  const r = await fetch(API + path);
+  if (!r.ok) throw new Error(`API error ${r.status}`);
+  return r.json();
+}
+
+// ── Build chart config ───────────────────────────────────────────────────────
+function chartDefaults() {
+  Chart.defaults.color = '#5a7a96';
+  Chart.defaults.borderColor = '#1e3347';
+  Chart.defaults.font.family = "'Space Mono', monospace";
+  Chart.defaults.font.size   = 10;
+}
+
+// ── Destroy old chart ────────────────────────────────────────────────────────
+function destroyChart(ref) { if (ref) { ref.destroy(); } }
+
+// ═══════════════════════════════════════════════════════════════════════
+// INIT — load company list
+// ═══════════════════════════════════════════════════════════════════════
+async function init() {
+  chartDefaults();
+  try {
+    const data  = await apiFetch('/companies');
+    companies   = data.companies;
+    buildSidebar();
+    buildTicker();
+    await loadTopMovers();
+  } catch(e) {
+    document.getElementById('stockList').innerHTML =
+      `<div style="padding:24px;color:var(--loss);font-family:var(--font-mono);font-size:11px;">
+        ⚠ Cannot reach API at ${API}<br><br>
+        Start the backend:<br><code style="color:var(--accent)">uvicorn backend.main:app --reload</code>
+      </div>`;
+  }
+}
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+function buildSidebar() {
+  const sectors = ['ALL', ...new Set(companies.map(c=>c.sector))];
+  const sf = document.getElementById('sectorFilter');
+  sf.innerHTML = sectors.map(s =>
+    `<button class="sector-btn${s==='ALL'?' active':''}" onclick="filterSector('${s}')">${s}</button>`
+  ).join('');
+  renderList(companies);
+}
+
+function filterSector(s) {
+  activeSector = s;
+  document.querySelectorAll('.sector-btn').forEach(b => b.classList.toggle('active', b.textContent===s));
+  filterList();
+}
+
+function filterList() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  const filtered = companies.filter(c => {
+    const matchSector = activeSector === 'ALL' || c.sector === activeSector;
+    const matchSearch = c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+    return matchSector && matchSearch;
+  });
+  renderList(filtered);
+}
+
+function renderList(list) {
+  document.getElementById('stockList').innerHTML = list.map(c => `
+    <div class="stock-item${c.symbol===activeSym?' selected':''}" onclick="selectStock('${c.symbol}')">
+      <div>
+        <div class="stock-sym">${c.symbol}</div>
+        <div class="stock-name">${c.name}</div>
+      </div>
+      <div class="stock-price">
+        <div class="stock-close">₹${fmt(c.latest_close)}</div>
+        <div class="stock-chg ${clsChg(c.change_pct)}">${fmtPct(c.change_pct)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+document.getElementById('searchInput').addEventListener('input', filterList);
+
+// ── Ticker ────────────────────────────────────────────────────────────────────
+function buildTicker() {
+  const items = [...companies, ...companies].map(c => `
+    <div class="ticker-item">
+      <span class="ticker-sym">${c.symbol}</span>
+      <span class="ticker-val">₹${fmt(c.latest_close)}</span>
+      <span class="ticker-chg ${clsChg(c.change_pct)}">${fmtPct(c.change_pct)}</span>
+    </div>
+  `).join('');
+  document.getElementById('ticker').innerHTML = items;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SELECT STOCK — main detail view
+// ═══════════════════════════════════════════════════════════════════════
+async function selectStock(sym) {
+  activeSym  = sym;
+  activeTab  = 'price';
+  activeDays = 30;
+  renderList(companies.filter(c => {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    const matchSector = activeSector === 'ALL' || c.sector === activeSector;
+    const matchSearch = c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
+    return matchSector && matchSearch;
+  }));
+
+  const main = document.getElementById('mainPanel');
+  main.innerHTML = '<div class="loading" style="height:400px"><div class="spinner"></div></div>';
+
+  try {
+    const [data, summary] = await Promise.all([
+      apiFetch(`/data/${sym}?days=30`),
+      apiFetch(`/summary/${sym}`),
+    ]);
+    renderDetail(data, summary);
+  } catch(e) {
+    main.innerHTML = `<div class="empty-state"><p style="color:var(--loss)">Failed to load ${sym}</p></div>`;
+  }
+}
+
+function renderDetail(data, summary) {
+  const c  = companies.find(x => x.symbol === data.symbol);
+  const chg = c?.change_pct ?? 0;
+  const latest = data.data[data.data.length-1];
+
+  const sentColor = summary.latest_sentiment > 60 ? 'var(--gain)' : summary.latest_sentiment < 40 ? 'var(--loss)' : 'var(--gold)';
+  const sentLabel = summary.latest_sentiment > 60 ? 'BULLISH' : summary.latest_sentiment < 40 ? 'BEARISH' : 'NEUTRAL';
+
+  document.getElementById('mainPanel').innerHTML = `
+    <div class="fadein">
+      <!-- HEADER -->
+      <div class="stock-header">
+        <div class="sh-left">
+          <div class="sh-sym">${data.symbol} · NSE</div>
+          <div class="sh-name">${summary.name}</div>
+          <div class="sh-sector">⬡ ${summary.sector} Sector</div>
+        </div>
+        <div class="sh-right">
+          <div class="sh-price">₹${fmt(latest.close)}</div>
+          <div class="sh-change ${clsChg(chg)}">${fmtPct(chg)} today</div>
+        </div>
+      </div>
+
+      <!-- CHART CONTROLS -->
+      <div class="chart-controls">
+        <div class="range-btns">
+          <button class="range-btn active" onclick="changeRange(7,this)">7D</button>
+          <button class="range-btn active" onclick="changeRange(30,this)">1M</button>
+          <button class="range-btn" onclick="changeRange(90,this)">3M</button>
+          <button class="range-btn" onclick="changeRange(180,this)">6M</button>
+          <button class="range-btn" onclick="changeRange(252,this)">1Y</button>
+        </div>
+        <div class="tab-btns">
+          <button class="tab-btn active" onclick="switchTab('price',this)">PRICE</button>
+          <button class="tab-btn" onclick="switchTab('volume',this)">VOLUME</button>
+          <button class="tab-btn" onclick="switchTab('metrics',this)">METRICS</button>
+        </div>
+      </div>
+
+      <!-- KPI ROW -->
+      <div class="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-label">52W HIGH</div>
+          <div class="kpi-value" style="color:var(--gain)">₹${fmt(summary.week52_high)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">52W LOW</div>
+          <div class="kpi-value" style="color:var(--loss)">₹${fmt(summary.week52_low)}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">AVG CLOSE</div>
+          <div class="kpi-value">₹${fmt(summary.avg_close_30d)}</div>
+          <div class="kpi-sub">30-day avg</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">VOLATILITY</div>
+          <div class="kpi-value" style="color:var(--accent3)">${fmt(summary.avg_volatility, 1)}</div>
+          <div class="kpi-sub">/ 100 score</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">SENTIMENT</div>
+          <div class="kpi-value" style="color:${sentColor}">${sentLabel}</div>
+          <div class="kpi-sub">${fmt(summary.latest_sentiment,1)} / 100</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">BEST DAY</div>
+          <div class="kpi-value pos">+${fmt(summary.best_day.return)}%</div>
+          <div class="kpi-sub">${summary.best_day.date}</div>
+        </div>
+      </div>
+
+      <!-- MAIN CHART -->
+      <div class="chart-area">
+        <div class="chart-title" id="chartTitle">CLOSING PRICE · ${data.symbol}</div>
+        <div class="chart-box">
+          <canvas id="mainChart"></canvas>
+        </div>
+      </div>
+
+      <!-- SENTIMENT BAR -->
+      <div style="padding:0 28px 20px;">
+        <div class="metric-card">
+          <div class="mc-title">📡 Sentiment Index — Composite Signal</div>
+          <div class="sentiment-bar-wrap">
+            <div class="sent-label"><span>BEARISH</span><span>${fmt(summary.latest_sentiment,1)}/100</span><span>BULLISH</span></div>
+            <div class="sent-bar-bg">
+              <div class="sent-bar" style="width:${summary.latest_sentiment}%;background:${sentColor}"></div>
+            </div>
+          </div>
+          <p style="font-family:var(--font-mono);font-size:10px;color:var(--muted);margin-top:10px;line-height:1.6">
+            Composite of: price vs 7-day MA, volume trend, and daily return momentum.<br>
+            &gt; 60 = Bullish signal · 40–60 = Neutral · &lt; 40 = Bearish signal
+          </p>
+        </div>
+      </div>
+
+      <!-- COMPARE PANEL -->
+      <div class="compare-panel">
+        <div class="compare-header">
+          <h3>⚡ COMPARE</h3>
+          <select class="compare-select" id="compareSelect">
+            ${companies.filter(x=>x.symbol!==activeSym).map(x=>`<option value="${x.symbol}">${x.symbol} — ${x.name}</option>`).join('')}
+          </select>
+          <select class="compare-select" id="compareRange">
+            <option value="30">30 Days</option>
+            <option value="90">90 Days</option>
+            <option value="180">180 Days</option>
+          </select>
+          <button class="compare-btn" onclick="runCompare()">COMPARE →</button>
+        </div>
+        <div id="compareResult"></div>
+      </div>
+
+      <!-- TOP MOVERS -->
+      <div id="moversSection"></div>
+    </div>
+  `;
+
+  // Initialise charts
+  renderMainChart(data.data, 'price');
+  loadMovers();
+
+  // Set correct active range button
+  document.querySelectorAll('.range-btn').forEach((b,i) => b.classList.toggle('active', i===1));
+}
+
+// ── Main Chart ────────────────────────────────────────────────────────────────
+function renderMainChart(rows, tab) {
+  destroyChart(activeChart);
+  const ctx = document.getElementById('mainChart');
+  if (!ctx) return;
+
+  const labels = rows.map(r => r.date.slice(5));
+
+  if (tab === 'price') {
+    activeChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Close',
+            data: rows.map(r => r.close),
+            borderColor: '#00e5ff', borderWidth: 2,
+            pointRadius: 0, tension: 0.3, fill: true,
+            backgroundColor: 'rgba(0,229,255,0.06)',
+          },
+          {
+            label: 'MA 7',
+            data: rows.map(r => r.ma_7),
+            borderColor: '#f59e0b', borderWidth: 1.5,
+            pointRadius: 0, tension: 0.3, borderDash: [4,3],
+          },
+          {
+            label: 'MA 30',
+            data: rows.map(r => r.ma_30),
+            borderColor: '#c77dff', borderWidth: 1.5,
+            pointRadius: 0, tension: 0.3, borderDash: [8,4],
+          },
+        ],
+      },
+      options: chartOpts('₹', false),
+    });
+  } else if (tab === 'volume') {
+    activeChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Volume',
+          data: rows.map(r => r.volume),
+          backgroundColor: rows.map(r => r.daily_return >= 0 ? 'rgba(34,197,94,0.5)' : 'rgba(239,68,68,0.5)'),
+          borderColor:     rows.map(r => r.daily_return >= 0 ? '#22c55e' : '#ef4444'),
+          borderWidth: 1,
+        }],
+      },
+      options: chartOpts('', false),
+    });
+  } else if (tab === 'metrics') {
+    activeChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Volatility Score',
+            data: rows.map(r => r.volatility_score),
+            borderColor: '#ff6b35', borderWidth: 2,
+            pointRadius: 0, tension: 0.4, yAxisID: 'y',
+          },
+          {
+            label: 'Sentiment Index',
+            data: rows.map(r => r.sentiment_index),
+            borderColor: '#7fff6e', borderWidth: 2,
+            pointRadius: 0, tension: 0.4, yAxisID: 'y',
+          },
+        ],
+      },
+      options: chartOpts('', false),
+    });
+  }
+}
+
+function chartOpts(prefix='₹', percent=false) {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: true, labels: { color: '#5a7a96', boxWidth: 12, padding: 16 } },
+      tooltip: {
+        backgroundColor: '#0c1520',
+        borderColor: '#1e3347', borderWidth: 1,
+        titleColor: '#e2eaf4', bodyColor: '#5a7a96',
+        callbacks: {
+          label: ctx => `  ${ctx.dataset.label}: ${prefix}${ctx.parsed.y?.toLocaleString('en-IN', {maximumFractionDigits:2})}`
+        },
+      },
+    },
+    scales: {
+      x: { grid: { color: '#111d2b' }, ticks: { maxTicksLimit: 8 } },
+      y: { grid: { color: '#111d2b' }, ticks: { callback: v => prefix + v.toLocaleString('en-IN', {maximumFractionDigits:0}) } },
+    },
+  };
+}
+
+// ── Range & Tab changes ───────────────────────────────────────────────────────
+async function changeRange(days, btn) {
+  activeDays = days;
+  document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!activeSym) return;
+  const data = await apiFetch(`/data/${activeSym}?days=${days}`);
+  renderMainChart(data.data, activeTab);
+}
+
+async function switchTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!activeSym) return;
+  const data = await apiFetch(`/data/${activeSym}?days=${activeDays}`);
+  document.getElementById('chartTitle').textContent =
+    tab === 'price' ? `CLOSING PRICE · ${activeSym}` :
+    tab === 'volume' ? `TRADING VOLUME · ${activeSym}` :
+    `CUSTOM METRICS · VOLATILITY & SENTIMENT · ${activeSym}`;
+  renderMainChart(data.data, tab);
+}
+
+// ── Compare ───────────────────────────────────────────────────────────────────
+async function runCompare() {
+  const sym2  = document.getElementById('compareSelect').value;
+  const days  = document.getElementById('compareRange').value;
+  const el    = document.getElementById('compareResult');
+  el.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+  const res = await apiFetch(`/compare?symbol1=${activeSym}&symbol2=${sym2}&days=${days}`);
+  const p   = res.performance;
+
+  el.innerHTML = `
+    <div class="compare-stats">
+      ${[activeSym, sym2].map(s => `
+        <div class="cs-card">
+          <div class="cs-sym" style="color:${s===activeSym?'var(--accent)':'var(--accent4)'}">${s}</div>
+          <div class="cs-row"><span>Total Return</span><span class="${clsChg(p[s].total_return_pct)}">${fmtPct(p[s].total_return_pct)}</span></div>
+          <div class="cs-row"><span>Avg Daily Ret</span><span class="${clsChg(p[s].avg_daily_return)}">${fmtPct(p[s].avg_daily_return)}</span></div>
+          <div class="cs-row"><span>Latest Close</span><span>₹${fmt(p[s].latest_close)}</span></div>
+          <div class="cs-row"><span>Avg Volume</span><span>${(p[s].avg_volume/1e6).toFixed(2)}M</span></div>
+        </div>
+      `).join('')}
+    </div>
+    <div>
+      <span class="corr-badge">Correlation: ${res.correlation_daily_returns} — ${res.interpretation}</span>
+    </div>
+    <div class="compare-chart-box">
+      <canvas id="compareChart"></canvas>
+    </div>
+  `;
+
+  const labels = res.chart_data.map(r => r.date.slice(5));
+  new Chart(document.getElementById('compareChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: activeSym, data: res.chart_data.map(r => r.norm_1), borderColor: '#00e5ff', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+        { label: sym2,      data: res.chart_data.map(r => r.norm_2), borderColor: '#c77dff', borderWidth: 2, pointRadius: 0, tension: 0.3 },
+      ],
+    },
+    options: { ...chartOpts('', false), plugins: { ...chartOpts().plugins, legend: { display: true, labels: { color:'#5a7a96' } } } },
+  });
+}
+
+// ── Top movers ────────────────────────────────────────────────────────────────
+async function loadTopMovers() {}
+
+async function loadMovers() {
+  const el = document.getElementById('moversSection');
+  if (!el) return;
+  const res = await apiFetch('/top-movers');
+  el.innerHTML = `
+    <div class="movers-panel">
+      <div class="movers-card">
+        <div class="movers-title gain">▲ TOP GAINERS</div>
+        ${res.gainers.map(m => `
+          <div class="mover-row">
+            <div><div class="mr-sym">${m.symbol}</div><div class="stock-name">${m.name.split(' ').slice(0,3).join(' ')}</div></div>
+            <div class="mr-chg pos">+${fmt(m.daily_return)}%</div>
+          </div>`).join('')}
+      </div>
+      <div class="movers-card">
+        <div class="movers-title loss">▼ TOP LOSERS</div>
+        ${res.losers.map(m => `
+          <div class="mover-row">
+            <div><div class="mr-sym">${m.symbol}</div><div class="stock-name">${m.name.split(' ').slice(0,3).join(' ')}</div></div>
+            <div class="mr-chg neg">${fmt(m.daily_return)}%</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ── Kick off ──────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
