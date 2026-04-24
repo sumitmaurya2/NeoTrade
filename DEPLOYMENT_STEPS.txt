@@ -1,0 +1,198 @@
+DEPLOYMENT GUIDE
+For this project, explained very simply
+
+BEST EASY OPTION: RENDER
+
+Think of Render like a website machine on the internet.
+We will give it your project.
+Render will turn it on for you.
+
+----------------------------------------
+PART 1: PUT YOUR PROJECT ON GITHUB
+----------------------------------------
+
+1. Make a GitHub account if you do not have one.
+
+2. Log in to GitHub.
+
+3. Click the "+" button at the top right.
+
+4. Click "New repository".
+
+5. Give it a name.
+Example: neotrade-app
+
+6. Click "Create repository".
+
+7. Now upload your project files to that repository.
+
+If you are using VS Code:
+- Open the project folder
+- Open Source Control
+- Click "Publish to GitHub"
+
+If you are using git in terminal:
+- git init
+- git add .
+- git commit -m "first upload"
+- git branch -M main
+- git remote add origin YOUR_GITHUB_REPO_URL
+- git push -u origin main
+
+After this, your code should be visible on GitHub.
+
+----------------------------------------
+PART 2: MAKE A RENDER ACCOUNT
+----------------------------------------
+
+1. Go to https://render.com
+
+2. Sign up
+
+3. The easiest way is "Continue with GitHub"
+
+4. Let Render connect to your GitHub account
+
+----------------------------------------
+PART 3: CREATE YOUR WEBSITE ON RENDER
+----------------------------------------
+
+1. Inside Render, click "New +"
+
+2. Click "Web Service"
+
+3. Choose your GitHub repository
+
+4. Click "Connect"
+
+5. Fill the form like this:
+
+Name:
+neotrade
+
+Language:
+Python
+
+Branch:
+main
+
+Root Directory:
+leave empty
+
+Build Command:
+pip install -r requirements.txt && python data/generate_data.py
+
+Start Command:
+uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+
+Plan:
+Choose Free if you want the free option
+
+6. Click "Create Web Service"
+
+----------------------------------------
+PART 4: WAIT
+----------------------------------------
+
+1. Render will now build your project
+
+2. You will see logs moving on the screen
+
+3. Wait until you see something like:
+"Your service is live"
+
+4. Render will give you a link
+It may look like:
+https://neotrade.onrender.com
+
+5. Open that link in your browser
+
+Your site should open there.
+
+----------------------------------------
+PART 5: IF SOMETHING GOES WRONG
+----------------------------------------
+
+If the page does not open:
+
+1. Open the Render dashboard
+
+2. Click your service
+
+3. Click "Logs"
+
+4. Look for red error text
+
+5. Common problems:
+
+- Wrong Build Command
+- Wrong Start Command
+- Files not uploaded to GitHub
+- requirements.txt missing something
+
+Use exactly these commands:
+
+Build Command:
+pip install -r requirements.txt && python data/generate_data.py
+
+Start Command:
+uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+
+----------------------------------------
+PART 6: HOW TO UPDATE YOUR SITE LATER
+----------------------------------------
+
+1. Change your code on your computer
+
+2. Push the new code to GitHub
+
+3. Render usually redeploys automatically
+
+4. Wait a little
+
+5. Refresh your site
+
+----------------------------------------
+PART 7: HOW TO TEST ON YOUR OWN COMPUTER FIRST
+----------------------------------------
+
+1. Open terminal in the project folder
+
+2. Install packages:
+pip install -r requirements.txt
+
+3. Generate data:
+python data/generate_data.py
+
+4. Start the app:
+uvicorn backend.main:app --reload --port 8000
+
+5. Open browser and go to:
+http://localhost:8000
+
+If it works here, deployment is much easier.
+
+----------------------------------------
+VERY SHORT VERSION
+----------------------------------------
+
+1. Put code on GitHub
+2. Go to Render
+3. Create Web Service
+4. Use these commands:
+
+Build:
+pip install -r requirements.txt && python data/generate_data.py
+
+Start:
+uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+
+5. Click deploy
+6. Open your Render link
+
+----------------------------------------
+IF YOU WANT MY RECOMMENDATION
+----------------------------------------
+
+Use Render first.
+It is the easiest option for this project.

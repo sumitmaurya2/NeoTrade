@@ -389,7 +389,12 @@ header {
 ═══════════════════════════════════════════════════════════════════════════ -->
 <script>
 // ── API base (update if backend is hosted elsewhere) ─────────────────────────
-const API = 'http://localhost:8000';
+const API = (() => {
+  const override = window.__API_BASE__ || new URLSearchParams(window.location.search).get('api');
+  if (override) return override.replace(/\/$/, '');
+  if (window.location.protocol === 'file:') return 'http://localhost:8000';
+  return window.location.origin;
+})();
 
 // ── State ────────────────────────────────────────────────────────────────────
 let companies   = [];
